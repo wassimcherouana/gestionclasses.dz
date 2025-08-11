@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des salles de l'école</title>
+    <!-- Importer une police moderne pour une meilleure UI/UX -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Style de base modernisé pour une interface claire, aérée et responsive */
+        body {
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        header {
+            /* Dégradé plus intense et motif de fond pour un look sophistiqué */
+            background-image: linear-gradient(90deg, rgba(88,36,145,0.95) 0%, rgba(67,20,120,0.95) 100%), url('folia_motif.png');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.6rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        header nav button {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            margin: 0 5px;
+            padding: 6px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        header nav button:hover {
+            background-color: rgba(255, 193, 7, 0.3); /* jaune survol */
+        }
+        header nav button.active {
+            background-color: rgba(255, 193, 7, 0.4); /* jaune actif */
+            font-weight: 600;
+        }
+
+        /* Styles pour la marque FOLIA dans l'en-tête */
+        #brand {
+            display: flex;
+            align-items: center;
+        }
+        #foliaLogo {
+            height: 40px;
+            margin-right: 10px;
+        }
+        #brandText {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+        #brandName {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: white;
+            letter-spacing: 0.5px;
+        }
+        #brandTagline {
+            font-size: 0.8rem;
+            color: white;
+            opacity: 0.8;
+        }
+        #schedule-container {
+            flex: 1;
+            overflow-x: auto;
+            padding: 20px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background-color: #fff;
+            border: 1px solid #e6e9f0;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        th, td {
+            border: 1px solid #e8eaf0;
+            text-align: center;
+            padding: 6px;
+            user-select: none;
+            font-size: 0.8rem;
+        }
+        th {
+            background-color: #f7f8fa;
+            font-weight: 600;
+        }
+        /* Différencier les grandes et moyennes salles par une couleur de fond légère */
+        tr.large-room th.room-name {
+            background-color: #f1eaff;
+            font-weight: 600;
+        }
+        tr.medium-room th.room-name {
+            background-color: #fff3db;
+            font-weight: 600;
+        }
+        td.time-slot {
+            min-width: 42px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.15s, opacity 0.15s;
+        }
+        td.time-slot.assigned {
+            color: #fff;
+            font-weight: 600;
+            border: none;
+        }
+        td.time-slot span.label {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.7rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* Mise en surbrillance lors de la sélection pour assignation */
+        td.time-slot.selecting {
+            background-color: rgba(95, 45, 171, 0.35);
+        }
+        /* Mise en surbrillance pour suppression */
+        td.time-slot.selecting.delete-mode {
+            background-color: rgba(255, 207, 64, 0.45);
+        }
+        .controls {
+            padding: 12px 24px;
+            background-color: #fff;
+            border-top: 1px solid #e8eaf0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .controls button {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .controls button#exportPdf {
+            /* Bouton d'export doré pour plus de contraste */
+            background-color: #f9c74f;
+            color: #212529;
+        }
+        .controls button#exportPdf:hover {
+            background-color: #f4a261;
+        }
+        .controls .week-nav button {
+            background-color: #6f42c1;
+            color: white;
+            margin: 0 5px;
+            border-radius: 4px;
+        }
+        .controls .week-nav button:hover {
+            background-color: #5b2fa3;
+        }
+        .controls .week-nav span {
+            margin: 0 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        /* Responsive ajustements */
+        @media (max-width: 768px) {
+            th, td {
+                font-size: 0.7rem;
+                padding: 2px;
+            }
+        }
+
+        /* Style pour le panneau latéral de gestion des professeurs et des niveaux */
+        .side-panel {
+            width: 220px;
+            background-color: #fff;
+            border-right: 1px solid #e8eaf0;
+            padding: 14px;
+            overflow-y: auto;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .side-panel h2 {
+            margin: 12px 0 6px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #6f42c1;
+        }
+        #profList {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        #profList li {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.15s;
+        }
+        #profList li.selected {
+            background-color: rgba(111, 66, 193, 0.25);
+        }
+        #profList li .color-box {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+        #profList li .delete-btn {
+            margin-left: auto;
+            color: #dc3545;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        #levelList {
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        #levelList .level-item {
+            padding: 4px 7px;
+            border: 1px solid #6f42c1;
+            border-radius: 4px;
+            margin: 2px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: background-color 0.15s;
+        }
+        #levelList .level-item.selected {
+            background-color: #6f42c1;
+            color: white;
+        }
+        /* Style pour le menu contextuel */
+        .context-menu {
+            position: absolute;
+            display: none;
+            list-style: none;
+            margin: 0;
+            padding: 4px 0;
+            background-color: #fff;
+            border: 1px solid #e8eaf0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            z-index: 2000;
+            min-width: 180px;
+            border-radius: 6px;
+        }
+        .context-menu li {
+            padding: 6px 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.15s;
+        }
+        .context-menu li:hover {
+            background-color: #f5f6fa;
+        }
+        /* Mini calendrier pour sélection de semaine */
+        #miniCalendar {
+            margin: 12px;
+            background-color: #fff;
+            border: 1px solid #e8eaf0;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        #miniCalendar .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        #miniCalendar .calendar-header button {
+            background-color: #6f42c1;
+            color: white;
+            border: none;
+            padding: 4px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background-color 0.15s;
+        }
+        #miniCalendar .calendar-header button:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+        #miniCalendar .calendar-header span {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        #miniCalendar table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        #miniCalendar th, #miniCalendar td {
+            border: 1px solid #eee;
+            padding: 4px;
+            text-align: center;
+            font-size: 0.72rem;
+            height: 22px;
+        }
+        #miniCalendar tr.week-row.selected {
+            background-color: rgba(255, 207, 64, 0.35);
+        }
+        #miniCalendar tr.week-row {
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+        #miniCalendar tr.week-row:hover {
+            background-color: rgba(255, 207, 64, 0.25);
+        }
+
+        /* Désactiver les lignes de semaine hors plage (avant aujourd'hui ou après 2029) dans le mini calendrier */
+        #miniCalendar tr.week-row.disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+
+        /* Styles pour le mode mobile */
+        body.mobile-mode #mainLayout {
+            flex-direction: column;
+        }
+        body.mobile-mode #side-panel {
+            width: 100%;
+            border-right: none;
+            border-bottom: 1px solid #ddd;
+        }
+        body.mobile-mode #side-panel .side-panel {
+            width: 100%;
+        }
+        body.mobile-mode #right-panel {
+            flex: 1;
+        }
+        body.mobile-mode table th, body.mobile-mode table td {
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div id="brand">
+            <img id="foliaLogo" src="folia_logo.png" alt="FOLIA">
+            <div id="brandText">
+                <span id="brandName">FOLIA</span>
+                <span id="brandTagline">Gestion des réservations des salles</span>
+            </div>
+        </div>
+        <nav id="dayNav"></nav>
+    </header>
+    <!-- Disposition principale : panneau latéral et contenu principal -->
+    <div id="mainLayout" style="display:flex; flex:1;">
+        <!-- Panneau latéral pour la gestion des professeurs et niveaux -->
+        <div id="side-panel" class="side-panel">
+            <h2>Professeurs</h2>
+            <ul id="profList"></ul>
+            <button id="addProfBtn" style="margin-top:5px; background-color:#6f42c1; color:white; border:none; padding:6px 10px; border-radius:4px;">+ Ajouter un professeur</button>
+            <!-- Formulaire d'ajout de professeur -->
+            <div id="profForm" style="display:none; margin-top:5px;">
+                <input type="text" id="newProfName" placeholder="Nom du professeur" style="width:100%; margin-bottom:4px;">
+                <input type="color" id="newProfColor" value="#6f42c1" style="width:100%; margin-bottom:4px;">
+                <button id="saveProfBtn" style="background-color:#6f42c1; color:white; margin-right:5px;">Enregistrer</button>
+                <button id="cancelProfBtn" style="background-color:#ccc;">Annuler</button>
+            </div>
+            <h2 style="margin-top:15px;">Niveau</h2>
+            <div id="levelList"></div>
+            <!-- Sélecteur de couleur pour changer la couleur du professeur sélectionné -->
+            <h2 style="margin-top:15px;">Couleur</h2>
+            <input type="color" id="profColorPicker" value="#6f42c1" style="width:100%; margin-bottom:4px;">
+            <small style="font-size:0.75rem; color:#666;">Sélectionnez une couleur pour le professeur sélectionné</small>
+
+            <h2 style="margin-top:15px;">Recherche</h2>
+            <input type="text" id="filterInput" placeholder="Filtrer par prof ou niveau" style="width:100%; margin-bottom:4px;">
+
+            <h2 style="margin-top:15px;">Salles</h2>
+            <ul id="roomList" style="list-style:none; padding-left:0; margin:0;"></ul>
+            <button id="addRoomBtn" style="margin-top:5px; background-color:#6f42c1; color:white; border:none; padding:6px 10px; border-radius:4px;">+ Ajouter une salle</button>
+        </div>
+        <!-- Contenu principal : mini calendrier, grille et contrôles -->
+        <div id="right-panel" style="flex:1; display:flex; flex-direction:column;">
+            <!-- Mini calendrier pour sélectionner une semaine -->
+            <div id="miniCalendar"></div>
+            <!-- Grille de réservation -->
+            <div id="schedule-container" style="flex:1;"></div>
+            <!-- Barre de contrôle -->
+            <div class="controls">
+                <div class="week-nav">
+                    <button id="prevWeek">&laquo; Semaine précédente</button>
+                    <span id="weekLabel"></span>
+                    <button id="nextWeek">Semaine suivante &raquo;</button>
+                </div>
+                <button id="exportPdf">Exporter en PDF</button>
+        <button id="undoBtn" style="margin-left:10px; background-color:#e07a5f; color:white;">Annuler</button>
+                <button id="toggleMobile" style="margin-left:10px; background-color:#90be6d; color:white;">Mode mobile</button>
+            </div>
+        </div>
+    </div>
+    <!-- Menu contextuel personnalisé pour l'ajout/suppression -->
+    <ul id="contextMenu" class="context-menu"></ul>
+
+    <!-- Chargement des bibliothèques pour l'export PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        // Configuration principale
+        const startHour = 8;
+        const endHour = 21;
+        const slotMinutes = 30;
+        // Liste de salles par défaut (utilisée si aucune n'est stockée)
+        const defaultRooms = [
+            { id: 'S1', name: 'Salle 1', type: 'large' },
+            { id: 'S2', name: 'Salle 2', type: 'large' },
+            { id: 'S3', name: 'Salle 3', type: 'medium' },
+            { id: 'S4', name: 'Salle 4', type: 'medium' },
+            { id: 'S5', name: 'Salle 5', type: 'medium' },
+        ];
+        // Variable dynamique pour les salles (chargée depuis localStorage)
+        let rooms = [];
+        const days = ['samedi', 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
+
+        // Variables d'état
+        let currentDayIndex = 0; // par défaut samedi
+        let currentWeekOffset = 0; // décalage en semaines par rapport à aujourd'hui
+        let isMouseDown = false;
+        let selectionStart = null;
+        let selectionCells = [];
+        let selectionMode = 'assign'; // 'assign' or 'delete', déterminé dynamiquement
+
+        // Texte de filtre pour rechercher par professeur ou niveau
+        let filterText = '';
+        // Historique des plannings pour la fonction annuler
+        let scheduleHistory = [];
+
+        // Map temporaire utilisée pour stocker l'état visuel des cellules supprimées pendant une suppression fluide.
+        // Chaque entrée associe un élément td à un objet {innerHTML, bgColor} afin de pouvoir restaurer son contenu
+        // si l'utilisateur annule la sélection ou bascule en mode d'assignation.
+        let tempSaved = new Map();
+
+        // Liste des niveaux disponibles
+        const levels = ['5ap','1am','2am','3am','4am','1as','2as','BAC SC','BAC MT','BAC L','BAC GE'];
+        // Niveau actuellement sélectionné (vide signifie aucun)
+        let selectedLevel = '';
+        // Tableau des professeurs définis par l'utilisateur
+        let professors = [];
+        // Professeur actuellement sélectionné pour l'assignation
+        let selectedProf = null;
+        // Variables pour le mini calendrier (mois et année affichés)
+        let currentCalendarYear;
+        let currentCalendarMonth;
+
+        // Charge la liste des professeurs depuis le stockage local
+        function loadProfessors() {
+            const data = localStorage.getItem('professors');
+            if (data) {
+                try {
+                    return JSON.parse(data);
+                } catch (e) {
+                    console.error('Erreur parsing professors', e);
+                }
+            }
+            return [];
+        }
+        // Charge la liste des salles depuis le stockage local ou renvoie les salles par défaut
+        function loadRooms() {
+            const data = localStorage.getItem('rooms');
+            if (data) {
+                try {
+                    const parsed = JSON.parse(data);
+                    if (Array.isArray(parsed)) {
+                        return parsed;
+                    }
+                } catch (e) {
+                    console.error('Erreur parsing rooms', e);
+                }
+            }
+            return defaultRooms.slice();
+        }
+        // Sauvegarde la liste des salles dans le stockage local
+        function saveRooms(list) {
+            localStorage.setItem('rooms', JSON.stringify(list));
+        }
+        // Sauvegarde la liste des professeurs dans le stockage local
+        function saveProfessors(list) {
+            localStorage.setItem('professors', JSON.stringify(list));
+        }
+        // Affiche la liste des professeurs et applique les événements de sélection et de suppression
+        function renderProfList() {
+            const listEl = document.getElementById('profList');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            professors.forEach(prof => {
+                const li = document.createElement('li');
+                li.dataset.name = prof.name;
+                li.classList.toggle('selected', selectedProf && selectedProf.name === prof.name);
+                // Boîte de couleur
+                const colorBox = document.createElement('span');
+                colorBox.className = 'color-box';
+                colorBox.style.backgroundColor = prof.color;
+                li.appendChild(colorBox);
+                // Nom du prof
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = prof.name;
+                li.appendChild(nameSpan);
+                // Bouton de suppression
+                const delBtn = document.createElement('span');
+                delBtn.className = 'delete-btn';
+                delBtn.textContent = '✖';
+                delBtn.title = 'Supprimer';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeProfessor(prof.name);
+                });
+                li.appendChild(delBtn);
+                // Sélection du prof
+                li.addEventListener('click', () => {
+                    selectProfessor(prof.name);
+                });
+                listEl.appendChild(li);
+            });
+        }
+        // Sélectionne un professeur par son nom et met à jour l'affichage
+        function selectProfessor(name) {
+            selectedProf = professors.find(p => p.name === name) || null;
+            renderProfList();
+            // Mettre à jour le sélecteur de couleur pour refléter la couleur du professeur sélectionné
+            const picker = document.getElementById('profColorPicker');
+            if (picker) {
+                if (selectedProf) {
+                    picker.value = selectedProf.color;
+                } else {
+                    // Réinitialiser à une couleur par défaut
+                    picker.value = '#6f42c1';
+                }
+            }
+        }
+        // Ajoute un nouveau professeur dans la liste
+        function addProfessor(name, color) {
+            if (!name) return;
+            // Empêcher les doublons
+            if (professors.some(p => p.name === name)) {
+                alert('Ce nom de professeur existe déjà.');
+                return;
+            }
+            const prof = { name, color };
+            professors.push(prof);
+            saveProfessors(professors);
+            selectedProf = prof;
+            renderProfList();
+        }
+        // Supprime un professeur de la liste (ne supprime pas ses réservations déjà présentes)
+        function removeProfessor(name) {
+            professors = professors.filter(p => p.name !== name);
+            saveProfessors(professors);
+            if (selectedProf && selectedProf.name === name) {
+                selectedProf = null;
+            }
+            renderProfList();
+        }
+        // Affiche la liste des niveaux et met à jour la sélection
+        function renderLevels() {
+            const listEl = document.getElementById('levelList');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            levels.forEach(level => {
+                const div = document.createElement('div');
+                div.className = 'level-item';
+                div.textContent = level;
+                div.dataset.level = level;
+                div.classList.toggle('selected', selectedLevel === level);
+                div.addEventListener('click', () => {
+                    if (selectedLevel === level) {
+                        selectedLevel = '';
+                    } else {
+                        selectedLevel = level;
+                    }
+                    renderLevels();
+                });
+                listEl.appendChild(div);
+            });
+            // Option pour désélectionner tout niveau
+            const noneDiv = document.createElement('div');
+            noneDiv.className = 'level-item';
+            noneDiv.textContent = 'Aucun';
+            noneDiv.classList.toggle('selected', selectedLevel === '');
+            noneDiv.addEventListener('click', () => {
+                selectedLevel = '';
+                renderLevels();
+            });
+            listEl.appendChild(noneDiv);
+        }
+
+        /**
+         * Affiche la liste des salles dans le panneau latéral avec options de renommage et suppression.
+         */
+        function renderRoomList() {
+            const listEl = document.getElementById('roomList');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            rooms.forEach(room => {
+                const li = document.createElement('li');
+                li.style.display = 'flex';
+                li.style.alignItems = 'center';
+                li.style.marginBottom = '4px';
+                // Etiquette du nom
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = room.name;
+                nameSpan.style.flex = '1';
+                li.appendChild(nameSpan);
+                // Bouton renommer
+                const renameBtn = document.createElement('span');
+                renameBtn.textContent = '✎';
+                renameBtn.title = 'Renommer la salle';
+                renameBtn.style.cursor = 'pointer';
+                renameBtn.style.marginRight = '6px';
+                renameBtn.style.color = '#17a2b8';
+                renameBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    renameRoom(room.id);
+                });
+                li.appendChild(renameBtn);
+                // Bouton supprimer
+                const deleteBtn = document.createElement('span');
+                deleteBtn.textContent = '✖';
+                deleteBtn.title = 'Supprimer la salle';
+                deleteBtn.style.cursor = 'pointer';
+                deleteBtn.style.color = '#dc3545';
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeRoom(room.id);
+                });
+                li.appendChild(deleteBtn);
+                listEl.appendChild(li);
+            });
+        }
+
+        /**
+         * Ajoute une nouvelle salle en demandant un nom et un type à l'utilisateur.
+         */
+        function addRoom() {
+            let name = prompt('Entrez le nom de la nouvelle salle (ex: Salle 6):');
+            if (!name) return;
+            name = name.trim();
+            if (!name) return;
+            // Demander le type (grande ou moyenne)
+            let type = prompt('Type de la salle (large/moyenne). Tapez "large" pour une grande salle ou autre pour moyenne :');
+            type = (type && type.toLowerCase() === 'large') ? 'large' : 'medium';
+            // Générer un ID unique
+            // Extraire les numéros existants et prendre le plus grand + 1
+            let maxNum = 0;
+            rooms.forEach(r => {
+                const match = /S(\d+)/.exec(r.id);
+                if (match) {
+                    const num = parseInt(match[1], 10);
+                    if (num > maxNum) maxNum = num;
+                }
+            });
+            const newId = 'S' + (maxNum + 1);
+            const newRoom = { id: newId, name: name, type: type };
+            rooms.push(newRoom);
+            saveRooms(rooms);
+            // Pas besoin de modifier le planning existant car aucune réservation n'existe pour cette nouvelle salle
+            renderRoomList();
+            renderSchedule();
+        }
+
+        /**
+         * Renomme une salle identifiée par son ID en mettant à jour le nom.
+         * Le type peut aussi être changé.
+         */
+        function renameRoom(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            let newName = prompt('Entrez le nouveau nom pour cette salle:', room.name);
+            if (!newName) return;
+            newName = newName.trim();
+            if (!newName) return;
+            let newType = prompt('Type de la salle (large/moyenne). Tapez "large" pour une grande salle ou autre pour moyenne :', room.type === 'large' ? 'large' : 'moyenne');
+            newType = (newType && newType.toLowerCase() === 'large') ? 'large' : 'medium';
+            room.name = newName;
+            room.type = newType;
+            saveRooms(rooms);
+            renderRoomList();
+            renderSchedule();
+        }
+
+        /**
+         * Supprime une salle identifiée par son ID de la liste et du planning.
+         */
+        function removeRoom(roomId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette salle ? Toutes les réservations pour cette salle seront perdues.')) {
+                return;
+            }
+            // Supprimer la salle de la liste
+            rooms = rooms.filter(r => r.id !== roomId);
+            saveRooms(rooms);
+            // Supprimer toutes les réservations associées à cette salle dans le planning
+            const schedule = getSchedule();
+            Object.keys(schedule).forEach(dayKey => {
+                if (schedule[dayKey] && schedule[dayKey][roomId]) {
+                    delete schedule[dayKey][roomId];
+                }
+            });
+            saveSchedule(schedule);
+            renderRoomList();
+            renderSchedule();
+        }
+        // Rend le mini calendrier pour le mois et l'année en cours
+        function renderMiniCalendar() {
+            const container = document.getElementById('miniCalendar');
+            if (!container) return;
+            container.innerHTML = '';
+            // En-tête du calendrier
+            const header = document.createElement('div');
+            header.className = 'calendar-header';
+            const prevBtn = document.createElement('button');
+            prevBtn.textContent = '◀';
+            prevBtn.addEventListener('click', () => changeCalendarMonth(-1));
+            const nextBtn = document.createElement('button');
+            nextBtn.textContent = '▶';
+            nextBtn.addEventListener('click', () => changeCalendarMonth(1));
+            // Désactiver boutons hors plage
+            const minDate = getStartOfWeek();
+            const minYear = minDate.getFullYear();
+            const minMonth = minDate.getMonth();
+            if (currentCalendarYear < minYear || (currentCalendarYear === minYear && currentCalendarMonth <= minMonth)) {
+                prevBtn.disabled = true;
+            }
+            if (currentCalendarYear > 2029 || (currentCalendarYear === 2029 && currentCalendarMonth >= 11)) {
+                nextBtn.disabled = true;
+            }
+            const monthNames = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+            const monthLabel = document.createElement('span');
+            monthLabel.textContent = `${monthNames[currentCalendarMonth]} ${currentCalendarYear}`;
+            header.appendChild(prevBtn);
+            header.appendChild(monthLabel);
+            header.appendChild(nextBtn);
+            container.appendChild(header);
+            // Création de la table
+            const table = document.createElement('table');
+            // En-tête des jours (Samedi à Vendredi)
+            const thead = document.createElement('thead');
+            const trHead = document.createElement('tr');
+            const dayNames = ['Sam','Dim','Lun','Mar','Mer','Jeu','Ven'];
+            dayNames.forEach(d => {
+                const th = document.createElement('th');
+                th.textContent = d;
+                trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            // Calcul du premier samedi (le samedi précédent ou égal au 1er du mois)
+            const firstOfMonth = new Date(currentCalendarYear, currentCalendarMonth, 1);
+            const dayOfWeek = firstOfMonth.getDay(); // 0=dimanche ... 6=samedi
+            const daysBefore = (dayOfWeek + 1) % 7;
+            const firstSaturday = new Date(currentCalendarYear, currentCalendarMonth, 1 - daysBefore);
+            // Calcul du dernier vendredi (le vendredi suivant ou égal au dernier jour du mois)
+            const lastOfMonth = new Date(currentCalendarYear, currentCalendarMonth + 1, 0);
+            const dayOfWeekLast = lastOfMonth.getDay();
+            const offsetToFriday = (5 - dayOfWeekLast + 7) % 7;
+            const lastFriday = new Date(lastOfMonth.getFullYear(), lastOfMonth.getMonth(), lastOfMonth.getDate() + offsetToFriday);
+            // Itération sur les semaines
+            // Calculez le premier samedi (minStart) pour servir de base au calcul des offsets
+            const minStart = getStartOfWeek();
+            // Calculer la semaine de base (samedi) correspondant à offset 0.  On obtient la date de début de semaine pour
+            // l'offset actuel, puis on recule de currentWeekOffset semaines pour trouver le samedi de référence.
+            const baseStart = new Date(minStart);
+            baseStart.setDate(baseStart.getDate() - currentWeekOffset * 7);
+            for (let start = new Date(firstSaturday); start <= lastFriday; start.setDate(start.getDate() + 7)) {
+                const tr = document.createElement('tr');
+                tr.classList.add('week-row');
+                // Fixer l'heure à 0 pour éviter les effets de décalage horaire lors du calcul des différences
+                const startDate = new Date(start);
+                startDate.setHours(0, 0, 0, 0);
+                const startIso = startDate.toISOString().slice(0,10);
+                tr.dataset.start = startIso;
+                // Calculer l'offset absolu en semaines par rapport au samedi de base (baseStart).
+                // On ajoute une demi-journée pour lisser les sauts d'heure d'été.
+                const diffMs = startDate.getTime() - baseStart.getTime();
+                const offset = Math.floor((diffMs + (12 * 60 * 60 * 1000)) / (7 * 24 * 60 * 60 * 1000));
+                tr.dataset.offset = offset;
+                // Surligner la semaine sélectionnée si l'offset correspond à currentWeekOffset
+                if (offset === currentWeekOffset) {
+                    tr.classList.add('selected');
+                }
+                for (let d = 0; d < 7; d++) {
+                    const cellDate = new Date(start);
+                    cellDate.setDate(start.getDate() + d);
+                    const td = document.createElement('td');
+                    td.textContent = cellDate.getDate();
+                    // Griser les dates hors du mois courant
+                    if (cellDate.getMonth() !== currentCalendarMonth) {
+                        td.style.opacity = '0.4';
+                    }
+                    tr.appendChild(td);
+                }
+                // Désactiver visuellement les semaines hors plage (avant la semaine minimale ou après 2029)
+                const off = parseInt(tr.dataset.offset, 10);
+                // Calculer la date réelle correspondant à cet offset à partir de baseStart
+                const candidate = new Date(baseStart);
+                candidate.setDate(baseStart.getDate() + off * 7);
+                let disabledRow = false;
+                if (off < 0 || candidate.getFullYear() > 2029) {
+                    disabledRow = true;
+                    tr.classList.add('disabled');
+                }
+                // Sélectionner la semaine au clic en utilisant l'offset absolu
+                tr.addEventListener('click', () => {
+                    if (disabledRow) return;
+                    currentWeekOffset = off;
+                    updateCalendarToCurrentWeek();
+                    renderWeekLabel();
+                    renderSchedule();
+                    renderMiniCalendar();
+                    renderDayNav();
+                });
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+            container.appendChild(table);
+        }
+        // Change le mois affiché dans le mini calendrier
+        function changeCalendarMonth(delta) {
+            let newMonth = currentCalendarMonth + delta;
+            let newYear = currentCalendarYear;
+            if (newMonth < 0) {
+                newYear -= 1;
+                newMonth = 11;
+            } else if (newMonth > 11) {
+                newYear += 1;
+                newMonth = 0;
+            }
+            // Limiter à partir de la semaine actuelle et jusqu'à 2029
+            const minDate = getStartOfWeek();
+            const minYear = minDate.getFullYear();
+            const minMonth = minDate.getMonth();
+            if (newYear < minYear || (newYear === minYear && newMonth < minMonth)) {
+                return;
+            }
+            if (newYear > 2029 || (newYear === 2029 && newMonth > 11)) {
+                return;
+            }
+            currentCalendarYear = newYear;
+            currentCalendarMonth = newMonth;
+            renderMiniCalendar();
+        }
+        // Sélectionne une semaine dans le mini calendrier et met à jour le planning
+        function selectWeek(date) {
+            // date est un samedi représentant le début de la semaine
+            const currentStart = getStartOfWeek();
+            // Calculer la différence en jours et arrondir à l'entier le plus proche pour éviter les erreurs d'heure
+            const diffDays = (date - currentStart) / (1000 * 60 * 60 * 24);
+            const offset = Math.round(diffDays / 7);
+            // Limiter la navigation à partir de la semaine actuelle et jusqu'à 2029
+            if (offset < 0) return;
+            const selectedDateYear = date.getFullYear();
+            if (selectedDateYear > 2029) return;
+            currentWeekOffset = offset;
+            // Synchroniser le mini calendrier avec la nouvelle semaine sélectionnée
+            updateCalendarToCurrentWeek();
+            renderWeekLabel();
+            renderSchedule();
+            renderMiniCalendar();
+            renderDayNav();
+        }
+        // Assigne une réservation à une cellule unique via le menu contextuel
+        function assignCell(td) {
+            const startOfWeek = getStartOfWeek();
+            const dayDate = new Date(startOfWeek);
+            dayDate.setDate(startOfWeek.getDate() + currentDayIndex);
+            const dayKey = dayDate.toISOString().slice(0, 10);
+            const schedule = getSchedule();
+            const roomId = td.dataset.roomId;
+            const slot = parseInt(td.dataset.slot, 10);
+            if (schedule[dayKey] && schedule[dayKey][roomId] && schedule[dayKey][roomId][slot]) {
+                alert('Cette case est déjà réservée.');
+                return;
+            }
+            let teacher = '';
+            let color = '';
+            let phone = '';
+            let level = selectedLevel || '';
+            if (selectedProf) {
+                teacher = selectedProf.name;
+                color = selectedProf.color;
+            } else {
+                teacher = prompt('Entrez le prénom du professeur :');
+                if (!teacher) return;
+                const teacherColors = getTeacherColors();
+                color = teacherColors[teacher];
+                if (!color) {
+                    color = randomPastelColor();
+                    teacherColors[teacher] = color;
+                    saveTeacherColors(teacherColors);
+                }
+                if (confirm('Souhaitez-vous ajouter un numéro de téléphone pour appeler ce professeur depuis un smartphone ?')) {
+                    phone = prompt('Entrez le numéro de téléphone (optionnel) :');
+                }
+            }
+            if (!schedule[dayKey]) schedule[dayKey] = {};
+            if (!schedule[dayKey][roomId]) schedule[dayKey][roomId] = {};
+            schedule[dayKey][roomId][slot] = { teacher, level, color, phone };
+            saveSchedule(schedule);
+            renderSchedule();
+        }
+        // Supprime la réservation d'une cellule via le menu contextuel
+        function removeCell(td) {
+            const startOfWeek = getStartOfWeek();
+            const dayDate = new Date(startOfWeek);
+            dayDate.setDate(startOfWeek.getDate() + currentDayIndex);
+            const dayKey = dayDate.toISOString().slice(0, 10);
+            const schedule = getSchedule();
+            const roomId = td.dataset.roomId;
+            const slot = parseInt(td.dataset.slot, 10);
+            if (schedule[dayKey] && schedule[dayKey][roomId] && schedule[dayKey][roomId][slot]) {
+                delete schedule[dayKey][roomId][slot];
+                if (Object.keys(schedule[dayKey][roomId]).length === 0) delete schedule[dayKey][roomId];
+                saveSchedule(schedule);
+                renderSchedule();
+            }
+        }
+
+        /**
+         * Affiche un menu contextuel sur l'en-tête de salle pour renommer ou supprimer la salle.
+         */
+        function handleRoomHeaderContextMenu(event, room) {
+            event.preventDefault();
+            const menu = document.getElementById('contextMenu');
+            menu.innerHTML = '';
+            const renameItem = document.createElement('li');
+            renameItem.textContent = 'Renommer la salle';
+            renameItem.addEventListener('click', () => {
+                renameRoom(room.id);
+                hideContextMenu();
+            });
+            menu.appendChild(renameItem);
+            const deleteItem = document.createElement('li');
+            deleteItem.textContent = 'Supprimer la salle';
+            deleteItem.addEventListener('click', () => {
+                removeRoom(room.id);
+                hideContextMenu();
+            });
+            menu.appendChild(deleteItem);
+            menu.style.left = event.pageX + 'px';
+            menu.style.top = event.pageY + 'px';
+            menu.style.display = 'block';
+            setTimeout(() => {
+                document.addEventListener('click', hideContextMenu, { once: true });
+            }, 0);
+        }
+        // Affiche le menu contextuel pour une cellule spécifique
+        function handleContextMenu(event, td) {
+            event.preventDefault();
+            const menu = document.getElementById('contextMenu');
+            menu.innerHTML = '';
+            const schedule = getSchedule();
+            // Determine if cell is assigned
+            const startOfWeek = getStartOfWeek();
+            const dayDate = new Date(startOfWeek);
+            dayDate.setDate(startOfWeek.getDate() + currentDayIndex);
+            const dayKey = dayDate.toISOString().slice(0, 10);
+            const roomId = td.dataset.roomId;
+            const slot = parseInt(td.dataset.slot, 10);
+            const isAssigned = schedule[dayKey] && schedule[dayKey][roomId] && schedule[dayKey][roomId][slot];
+            if (isAssigned) {
+                const removeItem = document.createElement('li');
+                removeItem.textContent = 'Supprimer la réservation';
+                removeItem.addEventListener('click', () => {
+                    removeCell(td);
+                    hideContextMenu();
+                });
+                menu.appendChild(removeItem);
+            }
+            const addItem = document.createElement('li');
+            addItem.textContent = 'Ajouter une réservation';
+            addItem.addEventListener('click', () => {
+                assignCell(td);
+                hideContextMenu();
+            });
+            menu.appendChild(addItem);
+            menu.style.left = event.pageX + 'px';
+            menu.style.top = event.pageY + 'px';
+            menu.style.display = 'block';
+            // Cacher le menu au clic ailleurs
+            setTimeout(() => {
+                document.addEventListener('click', hideContextMenu, { once: true });
+            }, 0);
+        }
+        // Cache le menu contextuel
+        function hideContextMenu() {
+            const menu = document.getElementById('contextMenu');
+            if (menu) {
+                menu.style.display = 'none';
+            }
+        }
+
+        // Fonction utilitaire pour générer une couleur pastel aléatoire
+        function randomPastelColor() {
+            const r = Math.floor((Math.random() * 127) + 100);
+            const g = Math.floor((Math.random() * 127) + 100);
+            const b = Math.floor((Math.random() * 127) + 100);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // Récupère ou crée la structure de stockage dans localStorage
+        function getSchedule() {
+            const data = localStorage.getItem('schedule');
+            if (data) {
+                try {
+                    return JSON.parse(data);
+                } catch (e) {
+                    console.error('Erreur parsing schedule', e);
+                }
+            }
+            return {};
+        }
+        function saveSchedule(schedule) {
+            // Enregistrer l'état précédent dans l'historique avant d'écraser
+            try {
+                const prev = getSchedule();
+                // Deep copy de l'ancien planning
+                scheduleHistory.push(JSON.parse(JSON.stringify(prev)));
+                // Limiter l'historique à 20 états pour éviter une mémoire excessive
+                if (scheduleHistory.length > 20) scheduleHistory.shift();
+            } catch (e) {
+                // ignorer les erreurs de copie
+            }
+            localStorage.setItem('schedule', JSON.stringify(schedule));
+            // Mettre à jour le hachage de l'URL pour permettre le partage
+            updateScheduleHash(schedule);
+        }
+        function getTeacherColors() {
+            const data = localStorage.getItem('teacherColors');
+            if (data) {
+                try {
+                    return JSON.parse(data);
+                } catch (e) {
+                    console.error('Erreur parsing teacherColors', e);
+                }
+            }
+            return {};
+        }
+        function saveTeacherColors(colors) {
+            localStorage.setItem('teacherColors', JSON.stringify(colors));
+        }
+
+        // Met à jour l'ancre (hash) de l'URL avec le planning actuel, encodé en base64.
+        // Cela permet de partager un lien contenant le planning complet.
+        function updateScheduleHash(schedule) {
+            try {
+                const json = JSON.stringify(schedule);
+                // Encodage UTF-8 avant btoa
+                const encoded = btoa(unescape(encodeURIComponent(json)));
+                const newHash = '#data=' + encoded;
+                // N'actualiser que si nécessaire pour éviter une boucle infinie
+                if (window.location.hash !== newHash) {
+                    window.location.hash = newHash;
+                }
+            } catch (e) {
+                console.error('Erreur d\'encodage du planning pour l\'URL', e);
+            }
+        }
+
+        // Tente de décoder l'ancre (hash) de l'URL et de charger le planning s'il est présent.
+        function parseScheduleFromHash() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#data=')) {
+                const encoded = hash.slice(6);
+                try {
+                    const jsonString = decodeURIComponent(escape(atob(encoded)));
+                    const parsed = JSON.parse(jsonString);
+                    if (parsed && typeof parsed === 'object') {
+                        localStorage.setItem('schedule', JSON.stringify(parsed));
+                        return parsed;
+                    }
+                } catch (e) {
+                    console.error('Erreur de décodage du planning depuis l\'URL', e);
+                }
+            }
+            return null;
+        }
+
+        // Met à jour la couleur pour toutes les réservations existantes d'un professeur spécifique
+        function updateTeacherColorInSchedule(teacherName, newColor) {
+            const schedule = getSchedule();
+            let modified = false;
+            Object.keys(schedule).forEach(dayKey => {
+                const dayData = schedule[dayKey];
+                if (!dayData) return;
+                Object.keys(dayData).forEach(roomId => {
+                    const roomData = dayData[roomId];
+                    Object.keys(roomData).forEach(slot => {
+                        const assign = roomData[slot];
+                        if (assign && assign.teacher === teacherName) {
+                            assign.color = newColor;
+                            modified = true;
+                        }
+                    });
+                });
+            });
+            if (modified) {
+                saveSchedule(schedule);
+            }
+        }
+
+        /**
+         * Génère et affiche un résumé pour la semaine en cours.
+         * Le résumé liste pour chaque couple professeur/niveau le nombre d'heures réservées
+         * sur la semaine complète (samedi → vendredi). Une heure correspond à deux créneaux
+         * de 30 minutes. Les enseignants sans niveau apparaissent sans niveau.
+         */
+
+        // Calcule la date de début de la semaine actuelle (samedi) en fonction du décalage
+        function getStartOfWeek() {
+            const today = new Date();
+            // Détermination du prochain samedi (ou aujourd'hui si déjà samedi)
+            const dayOfWeek = today.getDay(); // 0=dimanche, 6=samedi
+            // Dans notre calendrier, la semaine commence samedi => offset = difference entre jour actuel et samedi
+            const diffToSaturday = ((6 - dayOfWeek) + 7) % 7;
+            const saturday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToSaturday);
+            // appliquer le décalage en semaines
+            saturday.setDate(saturday.getDate() + currentWeekOffset * 7);
+            // Réinitialiser l'heure
+            saturday.setHours(0, 0, 0, 0);
+            return saturday;
+        }
+
+        /**
+         * Synchronise le mois et l'année du mini calendrier avec la semaine actuellement affichée.
+         * Cette fonction doit être appelée chaque fois que currentWeekOffset change afin que
+         * le mini calendrier reflète automatiquement la semaine sélectionnée au bas de la page.
+         */
+        function updateCalendarToCurrentWeek() {
+            const start = getStartOfWeek();
+            currentCalendarYear = start.getFullYear();
+            currentCalendarMonth = start.getMonth();
+        }
+
+        // Génère la navigation des jours
+        function renderDayNav() {
+            const nav = document.getElementById('dayNav');
+            nav.innerHTML = '';
+            const startOfWeek = getStartOfWeek();
+            days.forEach((day, index) => {
+                const d = new Date(startOfWeek);
+                d.setDate(startOfWeek.getDate() + index);
+                const dateLabel = `${('0' + d.getDate()).slice(-2)}/${('0' + (d.getMonth() + 1)).slice(-2)}`;
+                const btn = document.createElement('button');
+                // Afficher le nom du jour et la date
+                btn.textContent = `${day.charAt(0).toUpperCase() + day.slice(1)} ${dateLabel}`;
+                btn.classList.toggle('active', index === currentDayIndex);
+                btn.addEventListener('click', () => {
+                    currentDayIndex = index;
+                    renderSchedule();
+                    renderDayNav();
+                });
+                nav.appendChild(btn);
+            });
+        }
+
+        // Affiche l'étiquette de la semaine
+        function renderWeekLabel() {
+            const start = getStartOfWeek();
+            const end = new Date(start);
+            end.setDate(end.getDate() + 6);
+            const formatDate = (date) => {
+                return `${('0' + date.getDate()).slice(-2)}/${('0' + (date.getMonth() + 1)).slice(-2)}/${date.getFullYear()}`;
+            };
+            document.getElementById('weekLabel').textContent = `${formatDate(start)} - ${formatDate(end)}`;
+        }
+
+        // Génère la grille de réservation pour le jour sélectionné
+        function renderSchedule() {
+            const container = document.getElementById('schedule-container');
+            container.innerHTML = '';
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            const trHead = document.createElement('tr');
+            trHead.appendChild(document.createElement('th')); // coin vide pour les noms des salles
+            // Création de l'en-tête des horaires
+            const slotCount = ((endHour - startHour) * 60) / slotMinutes;
+            for (let i = 0; i < slotCount; i++) {
+                const hour = startHour + Math.floor((i * slotMinutes) / 60);
+                const minute = (i * slotMinutes) % 60;
+                const label = `${('0' + hour).slice(-2)}:${('0' + minute).slice(-2)}`;
+                const th = document.createElement('th');
+                th.textContent = label;
+                trHead.appendChild(th);
+            }
+            thead.appendChild(trHead);
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+
+            // Obtenir la date du jour sélectionné
+            const startOfWeek = getStartOfWeek();
+            const dayDate = new Date(startOfWeek);
+            dayDate.setDate(startOfWeek.getDate() + currentDayIndex);
+            const dayKey = dayDate.toISOString().slice(0, 10); // format AAAA-MM-JJ
+
+            const schedule = getSchedule();
+            const teacherColors = getTeacherColors();
+
+            rooms.forEach(room => {
+                const tr = document.createElement('tr');
+                tr.classList.add(room.type === 'large' ? 'large-room' : 'medium-room');
+                // Nom de la salle
+                const thRoom = document.createElement('th');
+                thRoom.textContent = room.name;
+                thRoom.classList.add('room-name');
+                // Menu contextuel pour renommer/supprimer
+                thRoom.addEventListener('contextmenu', (e) => handleRoomHeaderContextMenu(e, room));
+                tr.appendChild(thRoom);
+                // Créer les cellules horaires
+                for (let i = 0; i < slotCount; i++) {
+                    const td = document.createElement('td');
+                    td.classList.add('time-slot');
+                    td.dataset.roomId = room.id;
+                    td.dataset.slot = i;
+                    // Ajouter un gestionnaire de menu contextuel (clic droit)
+                    td.addEventListener('contextmenu', (e) => handleContextMenu(e, td));
+                    // Vérifier s'il y a une réservation sur cette cellule
+                    let assigned = null;
+                    if (schedule[dayKey] && schedule[dayKey][room.id] && schedule[dayKey][room.id][i]) {
+                        assigned = schedule[dayKey][room.id][i];
+                        td.classList.add('assigned');
+                        td.style.backgroundColor = assigned.color;
+                        // Afficher le professeur et le niveau
+                        const labelText = assigned.teacher + (assigned.level ? ' ' + assigned.level : '');
+                        const span = document.createElement('span');
+                        span.classList.add('label');
+                        if (assigned.phone) {
+                            // Lien cliquable pour appeler sur smartphone
+                            const link = document.createElement('a');
+                            link.href = `tel:${assigned.phone}`;
+                            link.style.color = 'inherit';
+                            link.style.textDecoration = 'none';
+                            link.textContent = labelText;
+                            span.appendChild(link);
+                        } else {
+                            span.textContent = labelText;
+                        }
+                        td.appendChild(span);
+                    }
+                    // Appliquer le filtre visuel si un texte de filtre est saisi
+                    if (filterText && filterText.trim() !== '') {
+                        const lower = filterText.toLowerCase();
+                        let match = false;
+                        if (assigned) {
+                            const label = assigned.teacher + (assigned.level ? ' ' + assigned.level : '');
+                            if (label.toLowerCase().includes(lower)) {
+                                match = true;
+                            }
+                        }
+                        // Diminuer l'opacité pour les non-correspondances
+                        td.style.opacity = match ? '1' : '0.2';
+                    } else {
+                        td.style.opacity = '';
+                    }
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            container.appendChild(table);
+
+            // Ajouter les événements de sélection
+            table.addEventListener('mousedown', handleMouseDown);
+            table.addEventListener('mousemove', handleMouseMove);
+            // S'assurer qu'il n'y a qu'un seul écouteur mouseup sur le document
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.addEventListener('mouseup', handleMouseUp);
+
+        }
+
+        // Gestion des sélections de cases
+        function handleMouseDown(event) {
+            // Seulement clic gauche (button 0) pour démarrer une sélection
+            if (event.button !== 0) return;
+            if (event.target.classList.contains('time-slot')) {
+                isMouseDown = true;
+                selectionStart = event.target;
+                selectionCells = [selectionStart];
+                selectionMode = 'assign';
+                // La sélection sera affichée lors du déplacement
+            }
+        }
+        function handleMouseMove(event) {
+            if (!isMouseDown) return;
+            const cell = event.target;
+            if (cell.classList.contains('time-slot')) {
+                const sameRoom = cell.dataset.roomId === selectionStart.dataset.roomId;
+                if (sameRoom) {
+                    const startIndex = parseInt(selectionStart.dataset.slot, 10);
+                    const currentIndex = parseInt(cell.dataset.slot, 10);
+                    // Déterminer la direction : assignation si on se déplace vers la droite, suppression si on se déplace vers la gauche
+                    selectionMode = currentIndex >= startIndex ? 'assign' : 'delete';
+                    const row = selectionStart.parentElement;
+                    // Obtenir le jour courant pour accéder aux informations d'assignation
+                    const startOfWeekForMove = getStartOfWeek();
+                    const moveDayDate = new Date(startOfWeekForMove);
+                    moveDayDate.setDate(startOfWeekForMove.getDate() + currentDayIndex);
+                    const dayKeyMove = moveDayDate.toISOString().slice(0, 10);
+                    const schedule = getSchedule();
+
+                    // Nettoyer la sélection précédente : retirer les classes de surbrillance
+                    selectionCells.forEach(c => {
+                        c.classList.remove('selecting');
+                        c.classList.remove('delete-mode');
+                    });
+                    // Réinitialiser le tableau sélection
+                    selectionCells = [];
+                    const min = Math.min(startIndex, currentIndex);
+                    const max = Math.max(startIndex, currentIndex);
+                    // Étape 1 : calculer la nouvelle liste des cellules sélectionnées
+                    for (let i = min; i <= max; i++) {
+                        const td = row.querySelector(`td[data-slot="${i}"]`);
+                        if (selectionMode === 'delete') {
+                            // Sélectionner uniquement les cellules qui ont une assignation dans le schedule
+                            const roomId = td.dataset.roomId;
+                            const slotIndex = parseInt(td.dataset.slot, 10);
+                            if (schedule[dayKeyMove] && schedule[dayKeyMove][roomId] && schedule[dayKeyMove][roomId][slotIndex]) {
+                                selectionCells.push(td);
+                            }
+                        } else {
+                            selectionCells.push(td);
+                        }
+                    }
+                    // Étape 2 : restaurer les cellules temporairement supprimées qui ne sont plus sélectionnées
+                    tempSaved.forEach((saved, tdSaved) => {
+                        if (!selectionCells.includes(tdSaved)) {
+                            tdSaved.innerHTML = saved.innerHTML;
+                            tdSaved.style.backgroundColor = saved.bg;
+                            tdSaved.classList.add('assigned');
+                            tempSaved.delete(tdSaved);
+                        }
+                    });
+                    // Étape 3 : appliquer les modifications visuelles en fonction du mode
+                    selectionCells.forEach(td => {
+                        if (selectionMode === 'delete') {
+                            td.classList.add('selecting');
+                            td.classList.add('delete-mode');
+                            // Si la cellule n'a pas encore été retirée, la retirer visuellement
+                            if (!tempSaved.has(td)) {
+                                tempSaved.set(td, { innerHTML: td.innerHTML, bg: td.style.backgroundColor });
+                                td.innerHTML = '';
+                                td.style.backgroundColor = '';
+                                td.classList.remove('assigned');
+                            }
+                        } else {
+                            td.classList.add('selecting');
+                        }
+                    });
+                }
+            }
+        }
+        function handleMouseUp(event) {
+            if (!isMouseDown) return;
+            isMouseDown = false;
+            // Nettoyer la sélection visuelle après traitement
+            const startOfWeek = getStartOfWeek();
+            const dayDate = new Date(startOfWeek);
+            dayDate.setDate(startOfWeek.getDate() + currentDayIndex);
+            const dayKey = dayDate.toISOString().slice(0, 10);
+            const schedule = getSchedule();
+            // Avant tout traitement, restaurer les cellules temporairement modifiées qui ne font pas partie de la sélection finale
+            tempSaved.forEach((saved, tdSaved) => {
+                if (!selectionCells.includes(tdSaved)) {
+                    tdSaved.innerHTML = saved.innerHTML;
+                    tdSaved.style.backgroundColor = saved.bg;
+                    tdSaved.classList.add('assigned');
+                    tempSaved.delete(tdSaved);
+                }
+            });
+            if (selectionMode === 'assign') {
+                // Vérifier la disponibilité (pas de chevauchement)
+                const occupied = selectionCells.some(cell => {
+                    const roomId = cell.dataset.roomId;
+                    const slot = parseInt(cell.dataset.slot, 10);
+                    return schedule[dayKey] && schedule[dayKey][roomId] && schedule[dayKey][roomId][slot];
+                });
+                if (occupied) {
+                    alert('Impossible de réserver : certaines des cases sont déjà occupées.');
+                    selectionCells.forEach(c => {
+                        c.classList.remove('selecting');
+                        c.classList.remove('delete-mode');
+                    });
+                    selectionCells = [];
+                    return;
+                }
+                // Déterminer le professeur, la couleur, le niveau et demander éventuellement un téléphone
+                let teacher = '';
+                let color = '';
+                let phone = '';
+                const level = selectedLevel || '';
+                if (selectedProf) {
+                    teacher = selectedProf.name;
+                    color = selectedProf.color;
+                } else {
+                    teacher = prompt('Entrez le prénom du professeur :');
+                    if (!teacher) {
+                        selectionCells.forEach(c => {
+                            c.classList.remove('selecting');
+                            c.classList.remove('delete-mode');
+                        });
+                        selectionCells = [];
+                        return;
+                    }
+                    const teacherColors = getTeacherColors();
+                    color = teacherColors[teacher];
+                    if (!color) {
+                        color = randomPastelColor();
+                        teacherColors[teacher] = color;
+                        saveTeacherColors(teacherColors);
+                    }
+                }
+                if (confirm('Souhaitez-vous ajouter un numéro de téléphone pour appeler ce professeur depuis un smartphone ?')) {
+                    phone = prompt('Entrez le numéro de téléphone (optionnel) :');
+                }
+                // Enregistrer les réservations avec niveau
+                if (!schedule[dayKey]) schedule[dayKey] = {};
+                selectionCells.forEach(cell => {
+                    const roomId = cell.dataset.roomId;
+                    const slot = parseInt(cell.dataset.slot, 10);
+                    if (!schedule[dayKey][roomId]) schedule[dayKey][roomId] = {};
+                    schedule[dayKey][roomId][slot] = { teacher, level, color, phone };
+                });
+                saveSchedule(schedule);
+            } else if (selectionMode === 'delete') {
+                // Supprimer les réservations existantes sur ces cellules
+                selectionCells.forEach(cell => {
+                    const roomId = cell.dataset.roomId;
+                    const slot = parseInt(cell.dataset.slot, 10);
+                    if (schedule[dayKey] && schedule[dayKey][roomId] && schedule[dayKey][roomId][slot]) {
+                        delete schedule[dayKey][roomId][slot];
+                        // Nettoyer l'objet vide pour éviter l'accumulation
+                        if (Object.keys(schedule[dayKey][roomId]).length === 0) {
+                            delete schedule[dayKey][roomId];
+                        }
+                    }
+                });
+                saveSchedule(schedule);
+            }
+            // Retirer les classes de sélection et raffraîchir
+            selectionCells.forEach(c => {
+                c.classList.remove('selecting');
+                c.classList.remove('delete-mode');
+            });
+            selectionCells = [];
+            // Réinitialiser la carte temporaire car toutes les restaurations ont été effectuées ou finalisées
+            tempSaved = new Map();
+            renderSchedule();
+            renderDayNav();
+        }
+
+        // Navigation entre les semaines
+        document.getElementById('prevWeek').addEventListener('click', () => {
+            // Ne pas dépasser la semaine actuelle (offset 0)
+            if (currentWeekOffset > 0) {
+                currentWeekOffset--;
+                // Synchroniser le mini calendrier avec la nouvelle semaine
+                updateCalendarToCurrentWeek();
+                renderWeekLabel();
+                renderSchedule();
+                renderMiniCalendar();
+                renderDayNav();
+            }
+        });
+        document.getElementById('nextWeek').addEventListener('click', () => {
+            // Limiter à l'année 2029
+            const nextStart = getStartOfWeek();
+            nextStart.setDate(nextStart.getDate() + (currentWeekOffset + 1) * 7);
+            if (nextStart.getFullYear() <= 2029) {
+                currentWeekOffset++;
+                // Synchroniser le mini calendrier avec la nouvelle semaine
+                updateCalendarToCurrentWeek();
+                renderWeekLabel();
+                renderSchedule();
+                renderMiniCalendar();
+                renderDayNav();
+            }
+        });
+
+        // Exportation en PDF de la vue actuelle
+        document.getElementById('exportPdf').addEventListener('click', () => {
+            const container = document.getElementById('schedule-container');
+            html2canvas(container).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                // Calculer la date du jour sélectionné et la plage de la semaine
+                const startOfWeek = getStartOfWeek();
+                const weekStart = new Date(startOfWeek);
+                const weekEnd = new Date(startOfWeek);
+                weekEnd.setDate(weekStart.getDate() + 6);
+                const dayDate = new Date(weekStart);
+                dayDate.setDate(weekStart.getDate() + currentDayIndex);
+                // Noms des mois en français (longs et courts)
+                const monthNamesLong = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+                const monthNamesShort = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+                const dayName = days[currentDayIndex].charAt(0).toUpperCase() + days[currentDayIndex].slice(1);
+                const dayMonthLong = monthNamesLong[dayDate.getMonth()];
+                const weekStartMonthShort = monthNamesShort[weekStart.getMonth()];
+                const weekEndMonthShort = monthNamesShort[weekEnd.getMonth()];
+                // Créer un titre plus concis pour le PDF. Exemple : "Samedi 31 (semaine 31 août - 6 sept.)"
+                // Nous ne répétons pas le mois long dans la partie avant la parenthèse pour rester compact
+                const title = `${dayName} ${dayDate.getDate()} (semaine ${weekStart.getDate()} ${weekStartMonthShort} - ${weekEnd.getDate()} ${weekEndMonthShort})`;
+                // Prévoir de l'espace pour le titre en haut du PDF
+                const titleHeight = 60;
+                const pdfHeight = canvas.height + titleHeight;
+                const pdf = new jspdf.jsPDF('landscape', 'pt', [canvas.width, pdfHeight]);
+                // Ajouter le titre
+                pdf.setFont('helvetica', 'bold');
+                pdf.setFontSize(18);
+                pdf.text(title, 20, 40);
+                // Ajouter l'image du planning en dessous
+                pdf.addImage(imgData, 'PNG', 0, titleHeight, canvas.width, canvas.height);
+                // Nom du fichier : semaine + jour
+                const filename = `planning_${dayDate.toISOString().slice(0,10)}.pdf`;
+                pdf.save(filename);
+            });
+        });
+
+        // Initialisation
+        function init() {
+            // Si un planning est encodé dans l'URL (hash), le charger en priorité
+            const scheduleFromHash = parseScheduleFromHash();
+            if (scheduleFromHash) {
+                // Le planning a déjà été stocké dans localStorage par parseScheduleFromHash
+            }
+            // Charger les professeurs depuis le stockage local
+            professors = loadProfessors();
+            renderProfList();
+            // Charger les salles depuis le stockage local
+            rooms = loadRooms();
+            renderRoomList();
+            // Afficher la liste des niveaux et la sélection actuelle
+            renderLevels();
+            // Initialiser le mini calendrier à la semaine actuelle
+            updateCalendarToCurrentWeek();
+            renderMiniCalendar();
+
+            // Configurer les événements d'ajout de professeur
+            const addBtn = document.getElementById('addProfBtn');
+            const form = document.getElementById('profForm');
+            const saveBtn = document.getElementById('saveProfBtn');
+            const cancelBtn = document.getElementById('cancelProfBtn');
+            const nameInput = document.getElementById('newProfName');
+            const colorInput = document.getElementById('newProfColor');
+            if (addBtn) {
+                addBtn.addEventListener('click', () => {
+                    form.style.display = 'block';
+                    addBtn.style.display = 'none';
+                    // Attribuer une couleur pastel aléatoire comme valeur par défaut
+                    colorInput.value = randomPastelColor();
+                });
+            }
+            if (saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                    const name = nameInput.value.trim();
+                    const color = colorInput.value;
+                    if (name) {
+                        addProfessor(name, color);
+                        // Mettre à jour teacherColors pour cohérence
+                        const colorsMap = getTeacherColors();
+                        colorsMap[name] = color;
+                        saveTeacherColors(colorsMap);
+                    }
+                    // Réinitialiser le formulaire
+                    nameInput.value = '';
+                    form.style.display = 'none';
+                    addBtn.style.display = 'block';
+                });
+            }
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', () => {
+                    form.style.display = 'none';
+                    addBtn.style.display = 'block';
+                });
+            }
+
+            // Sélecteur de couleur pour modifier la couleur du professeur sélectionné
+            const profColorPicker = document.getElementById('profColorPicker');
+            if (profColorPicker) {
+                profColorPicker.addEventListener('input', () => {
+                    if (selectedProf) {
+                        const newColor = profColorPicker.value;
+                        // Mettre à jour la couleur dans la liste des profs
+                        selectedProf.color = newColor;
+                        saveProfessors(professors);
+                        // Mettre à jour teacherColors mapping
+                        const colorsMap = getTeacherColors();
+                        colorsMap[selectedProf.name] = newColor;
+                        saveTeacherColors(colorsMap);
+                        // Mettre à jour toutes les réservations existantes pour ce prof
+                        updateTeacherColorInSchedule(selectedProf.name, newColor);
+                        renderProfList();
+                        renderSchedule();
+                    }
+                });
+            }
+
+            // Configurer l'événement d'ajout de salle
+            const addRoomBtn = document.getElementById('addRoomBtn');
+            if (addRoomBtn) {
+                addRoomBtn.addEventListener('click', () => {
+                    addRoom();
+                });
+            }
+
+            // Filtre de recherche : mettre à jour la vue à chaque saisie
+            const filterInput = document.getElementById('filterInput');
+            if (filterInput) {
+                filterInput.addEventListener('input', () => {
+                    filterText = filterInput.value.toLowerCase();
+                    renderSchedule();
+                    renderDayNav();
+                });
+            }
+
+            // Bouton Annuler : restaurer l'état précédent du planning
+            const undoButton = document.getElementById('undoBtn');
+            if (undoButton) {
+                undoButton.addEventListener('click', () => {
+                    if (scheduleHistory.length > 0) {
+                        const prev = scheduleHistory.pop();
+                        // Remplacer l'historique actuel dans le localStorage et dans l'URL
+                        localStorage.setItem('schedule', JSON.stringify(prev));
+                        updateScheduleHash(prev);
+                        renderSchedule();
+                        renderDayNav();
+                    } else {
+                        alert('Aucune action à annuler.');
+                    }
+                });
+            }
+
+            // Bouton Mode mobile : basculer l'apparence mobile/PC
+            const mobileBtn = document.getElementById('toggleMobile');
+            if (mobileBtn) {
+                mobileBtn.addEventListener('click', () => {
+                    document.body.classList.toggle('mobile-mode');
+                    // Changer le texte du bouton selon le mode
+                    if (document.body.classList.contains('mobile-mode')) {
+                        mobileBtn.textContent = 'Mode PC';
+                    } else {
+                        mobileBtn.textContent = 'Mode mobile';
+                    }
+                });
+            }
+
+            // Charger la semaine actuelle et les vues
+            renderWeekLabel();
+            renderDayNav();
+            renderSchedule();
+        }
+        init();
+    </script>
+</body>
+</html>
